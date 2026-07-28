@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Bill Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* ============================================================
+           RESET & BASE
+           ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+            background: #090a0f;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            color: #111;
+        }
+
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.04) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1440px;
+            background: #ffffff;
+            border-radius: 6px;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 90px rgba(0, 0, 0, 0.85);
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============================================================
+           HEADER
+           ============================================================ */
+        .header {
+            background: #0d0e12;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #1e2029;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .company-logo {
+            width: 40px;
+            height: 40px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 900;
+            color: #0d0e12;
+            border-radius: 4px;
+            letter-spacing: -2px;
+        }
+
+        .company-name {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 16px;
+            letter-spacing: -0.3px;
+        }
+
+        .company-name span {
+            font-weight: 400;
+            color: #8888a0;
+            font-size: 11px;
+            letter-spacing: 0;
+            margin-left: 6px;
+            background: #181a24;
+            padding: 2px 8px;
+            border-radius: 3px;
+            border: 1px solid #282a3a;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: #181a24;
+            color: #e0e0e0;
+            border: 1px solid #2a2d3e;
+            padding: 6px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .nav-btn:hover {
+            background: #ffffff;
+            color: #0d0e12;
+            border-color: #ffffff;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #a0a0b8;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            background: #12141d;
+            padding: 5px 10px;
+            border: 1px solid #252838;
+            border-radius: 4px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background: #00e676;
+            border-radius: 50%;
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.9); }
+        }
+
+        /* ============================================================
+           MAIN CONTENT - RESPONSIVE GRID
+           ============================================================ */
+        .main-content {
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            gap: 0;
+            background: #ffffff;
+            min-height: 600px;
+        }
+
+        /* ============================================================
+           LEFT PANEL
+           ============================================================ */
+        .left-panel {
+            background: #f8f9fc;
+            padding: 20px;
+            border-right: 1px solid #e2e8f0;
+            max-height: calc(100vh - 110px);
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #64748b;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-title span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .section-box {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 14px;
+            margin-bottom: 14px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #475569;
+            margin-bottom: 4px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            font-size: 13px;
+            color: #0f172a;
+            border-radius: 4px;
+            transition: all 0.15s ease;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #0f172a;
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.05);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.15s ease;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #1e293b;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .btn-success {
+            background: #0f172a;
+            color: #ffffff;
+            width: 100%;
+            padding: 12px;
+            font-size: 13px;
+            font-weight: 800;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+
+        .btn-success:hover {
+            background: #1e293b;
+            transform: translateY(-1px);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .catalog-badge {
+            cursor: pointer;
+            color: #2563eb;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: none;
+        }
+
+        .catalog-badge:hover {
+            text-decoration: underline;
+        }
+
+        /* ============================================================
+           RIGHT PANEL - BILL PREVIEW
+           ============================================================ */
+        .right-panel {
+            padding: 20px 24px;
+            background: #ffffff;
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .bill-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .bill-title-section h2 {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.5px;
+        }
+
+        .bill-title-section .sub {
+            font-size: 10px;
+            color: #64748b;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        .business-details-meta {
+            margin-top: 6px;
+            font-size: 10px;
+            color: #475569;
+            line-height: 1.4;
+        }
+
+        .customer-meta {
+            margin-top: 6px;
+            font-size: 11px;
+            color: #334155;
+            background: #f8fafc;
+            padding: 6px 10px;
+            border-radius: 4px;
+            border-left: 3px solid #0f172a;
+        }
+
+        .bill-meta {
+            text-align: right;
+            font-size: 11px;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .bill-meta strong {
+            color: #0f172a;
+            font-weight: 700;
+        }
+
+        .bill-items-container {
+            flex: 1;
+            margin-bottom: 16px;
+            overflow-x: auto;
+        }
+
+        .bill-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            min-width: 400px;
+        }
+
+        .bill-table thead th {
+            text-align: left;
+            padding: 8px 6px;
+            border-bottom: 2px solid #e2e8f0;
+            font-weight: 700;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #64748b;
+            background: #f8fafc;
+        }
+
+        .bill-table thead th:last-child {
+            text-align: right;
+        }
+
+        .bill-table tbody td {
+            padding: 8px 6px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #1e293b;
+            vertical-align: middle;
+        }
+
+        .bill-table tbody td:last-child {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .qty-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #f1f5f9;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .qty-btn {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            cursor: pointer;
+            color: #334155;
+        }
+
+        .qty-btn:hover {
+            background: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+        }
+
+        .delete-item-btn {
+            color: #ef4444;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 6px;
+            padding: 3px;
+            border-radius: 3px;
+        }
+
+        .delete-item-btn:hover {
+            background: #fee2e2;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #94a3b8;
+            padding: 40px 20px;
+            font-size: 13px;
+        }
+
+        .empty-state i {
+            display: block;
+            font-size: 36px;
+            margin-bottom: 10px;
+            color: #cbd5e1;
+        }
+
+        .bill-footer {
+            border-top: 2px solid #0f172a;
+            padding-top: 14px;
+        }
+
+        .bill-summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .bill-notes-preview {
+            max-width: 280px;
+            font-size: 10px;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        .summary-table {
+            width: 280px;
+            font-size: 12px;
+        }
+
+        .summary-table tr td {
+            padding: 3px 0;
+        }
+
+        .summary-table tr td:last-child {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .summary-table .label {
+            color: #64748b;
+        }
+
+        .summary-table .grand-total td {
+            border-top: 2px solid #0f172a;
+            padding-top: 8px;
+            font-weight: 900;
+            font-size: 18px;
+            color: #0f172a;
+        }
+
+        .payment-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border-radius: 3px;
+            letter-spacing: 0.5px;
+        }
+
+        .payment-tag.paid {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .payment-tag.pending {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+        }
+
+        /* ============================================================
+           MODALS & DRAWERS
+           ============================================================ */
+        .drawer-overlay,
+        .bill-overlay,
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(13, 14, 18, 0.75);
+            backdrop-filter: blur(4px);
+            z-index: 9998;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .drawer-overlay.active,
+        .bill-overlay.active,
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .history-drawer {
+            position: fixed;
+            top: 0;
+            right: -520px;
+            width: 480px;
+            max-width: 90vw;
+            height: 100%;
+            background: #ffffff;
+            box-shadow: -10px 0 40px rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-drawer.active {
+            right: 0;
+        }
+
+        .history-header {
+            background: #0d0e12;
+            color: #ffffff;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-header h3 {
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 18px;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+
+        .close-btn:hover {
+            color: #ffffff;
+        }
+
+        .history-toolbar {
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .history-toolbar input {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1px solid #cbd5e1;
+            font-size: 12px;
+            border-radius: 4px;
+            outline: none;
+            min-width: 120px;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        .history-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .history-card:hover {
+            border-color: #0f172a;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transform: translateY(-1px);
+        }
+
+        .history-card-top {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 13px;
+            color: #0f172a;
+        }
+
+        .history-card-mid {
+            font-size: 11px;
+            color: #64748b;
+            margin: 4px 0 6px 0;
+        }
+
+        .history-card-bot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        /* ============================================================
+           3D POPUP
+           ============================================================ */
+        .bill-3d-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            width: 92%;
+            max-width: 680px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #ffffff;
+            z-index: 10000;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.6);
+            border-radius: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .bill-3d-container.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .bill-3d-card {
+            padding: 24px 28px;
+            position: relative;
+        }
+
+        .bill-close-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: #f1f5f9;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 13px;
+            color: #475569;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bill-close-btn:hover {
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .qr-section {
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 2px dashed #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        #qrcodeCanvas {
+            background: #ffffff;
+            padding: 6px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+        }
+
+        #qrcodeCanvas img,
+        #qrcodeCanvas canvas {
+            width: 70px !important;
+            height: 70px !important;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        /* ============================================================
+           MODAL
+           ============================================================ */
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 90%;
+            max-width: 520px;
+            background: #ffffff;
+            z-index: 10005;
+            padding: 24px 28px;
+            border-radius: 8px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 10px;
+        }
+
+        .modal-header h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ============================================================
+           TOAST
+           ============================================================ */
+        .toast-container {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            z-index: 20000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 360px;
+        }
+
+        .toast {
+            background: #0d0e12;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            animation: slideIn 0.3s ease;
+            font-size: 12px;
+            border-left: 4px solid #00e676;
+        }
+
+        .toast.error {
+            border-left-color: #ff5252;
+        }
+
+        .toast.info {
+            border-left-color: #448aff;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(50px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ============================================================
+           RESPONSIVE BREAKPOINTS
+           ============================================================ */
+
+        /* Tablet */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .left-panel {
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+                max-height: none;
+                overflow-y: visible;
+            }
+
+            .right-panel {
+                padding: 16px 20px;
+                min-height: 400px;
+            }
+
+            .header {
+                padding: 12px 16px;
+            }
+        }
+
+        /* Mobile */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header-left .company-name span {
+                display: none;
+            }
+
+            .header-right {
+                width: 100%;
+                justify-content: flex-start;
+                gap: 6px;
+            }
+
+            .nav-btn {
+                font-size: 10px;
+                padding: 5px 10px;
+            }
+
+            .nav-btn span {
+                display: none;
+            }
+
+            .status-badge {
+                font-size: 9px;
+                padding: 4px 8px;
+            }
+
+            .left-panel {
+                padding: 14px;
+            }
+
+            .right-panel {
+                padding: 12px 14px;
+            }
+
+            .row {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+
+            .row-3 {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+
+            .bill-title-section h2 {
+                font-size: 16px;
+            }
+
+            .bill-meta {
+                text-align: left;
+                width: 100%;
+            }
+
+            .bill-header {
+                flex-direction: column;
+            }
+
+            .summary-table {
+                width: 100%;
+            }
+
+            .bill-summary {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .bill-notes-preview {
+                max-width: 100%;
+                margin-bottom: 10px;
+            }
+
+            .bill-table {
+                font-size: 11px;
+                min-width: 320px;
+            }
+
+            .bill-table thead th,
+            .bill-table tbody td {
+                padding: 6px 4px;
+            }
+
+            .qty-controls {
+                gap: 2px;
+            }
+
+            .qty-btn {
+                width: 18px;
+                height: 18px;
+                font-size: 8px;
+            }
+
+            .history-drawer {
+                width: 100%;
+                max-width: 100%;
+                right: -100%;
+            }
+
+            .history-drawer.active {
+                right: 0;
+            }
+
+            .bill-3d-card {
+                padding: 16px 18px;
+            }
+
+            .bill-3d-container {
+                width: 96%;
+                max-width: 100%;
+            }
+
+            .modal {
+                padding: 18px 16px;
+                max-width: 96%;
+            }
+
+            .qr-section {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .action-bar {
+                justify-content: center;
+            }
+
+            #qrcodeCanvas img,
+            #qrcodeCanvas canvas {
+                width: 60px !important;
+                height: 60px !important;
+            }
+
+            .toast-container {
+                top: 10px;
+                right: 10px;
+                left: 10px;
+                max-width: 100%;
+            }
+        }
+
+        /* Small Mobile */
+        @media (max-width: 480px) {
+            .company-name {
+                font-size: 14px;
+            }
+
+            .company-logo {
+                width: 34px;
+                height: 34px;
+                font-size: 16px;
+            }
+
+            .header {
+                padding: 10px 12px;
+            }
+
+            .left-panel {
+                padding: 10px;
+            }
+
+            .section-box {
+                padding: 10px;
+            }
+
+            .btn {
+                font-size: 10px;
+                padding: 6px 10px;
+            }
+
+            .btn-success {
+                font-size: 12px;
+                padding: 10px;
+            }
+
+            .bill-title-section h2 {
+                font-size: 14px;
+            }
+
+            .summary-table .grand-total td {
+                font-size: 16px;
+            }
+
+            .bill-3d-card {
+                padding: 12px 14px;
+            }
+
+            .bill-3d-container {
+                max-height: 95vh;
+            }
+
+            .history-toolbar input {
+                font-size: 11px;
+                padding: 5px 8px;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+                color: #000;
+            }
+
+            .bg-pattern,
+            .header,
+            .left-panel,
+            .history-drawer,
+            .drawer-overlay,
+            .bill-overlay,
+            .nav-btn,
+            .bill-close-btn,
+            .action-bar,
+            .modal-overlay,
+            .modal,
+            .toast-container {
+                display: none !important;
+            }
+
+            .app-container {
+                box-shadow: none;
+                border: none;
+                max-width: 100%;
+            }
+
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .right-panel {
+                padding: 0;
+            }
+
+            .bill-3d-container {
+                position: static;
+                transform: none;
+                box-shadow: none;
+                width: 100%;
+                max-width: 100%;
+                opacity: 1;
+                pointer-events: all;
+            }
+
+            .bill-3d-card {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-pattern"></div>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="header">
+            <div class="header-left">
+                <div class="company-logo" id="headerLogo">B</div>
+                <div class="company-name">
+                    BILL<span>Enterprise</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="nav-btn" id="openHistoryBtn">
+                    <i class="fas fa-history"></i> <span>History</span>
+                </button>
+                <button class="nav-btn" id="openBusinessBtn">
+                    <i class="fas fa-building"></i> <span>Profile</span>
+                </button>
+                <span class="status-badge">
+                    <span class="status-dot"></span>
+                    <span>Live</span>
+                </span>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <!-- LEFT PANEL -->
+            <div class="left-panel">
+                <!-- Customer -->
+                <div class="panel-title">
+                    <span><i class="fas fa-user-tag"></i> 1. Customer</span>
+                </div>
+                <div class="section-box">
+                    <div class="form-group">
+                        <label>Customer Name</label>
+                        <input type="text" id="custName" value="Rahul Sharma">
+                    </div>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Mobile</label>
+                            <input type="text" id="custPhone" value="+91 98765 43210">
+                        </div>
+                        <div class="form-group">
+                            <label>GSTIN</label>
+                            <input type="text" id="custGstin" placeholder="Optional">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email / Address</label>
+                        <input type="text" id="custEmail" value="rahul@example.com">
+                    </div>
+                </div>
+
+                <!-- Items -->
+                <div class="panel-title">
+                    <span><i class="fas fa-box"></i> 2. Add Items</span>
+                </div>
+                <div class="section-box">
+                    <div class="form-group">
+                        <label>Quick Select</label>
+                        <select id="productCatalogSelect">
+                            <option value="">-- Choose Product --</option>
+                            <option value='{"name":"Coffee","price":250,"unit":"Pcs"}'>☕ Coffee (₹250)</option>
+                            <option value='{"name":"Croissant","price":180,"unit":"Pcs"}'>🥐 Croissant (₹180)</option>
+                            <option value='{"name":"Web Design","price":4500,"unit":"Service"}'>💻 Web Design (₹4,500)</option>
+                            <option value='{"name":"Consulting","price":3500,"unit":"Hrs"}'>💼 Consulting (₹3,500)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Item Name</label>
+                        <input type="text" id="itemName" value="Business Coffee">
+                    </div>
+                    <div class="row-3">
+                        <div class="form-group">
+                            <label>Price (₹)</label>
+                            <input type="number" id="itemPrice" value="250" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label>Qty</label>
+                            <input type="number" id="itemQty" value="2" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Unit</label>
+                            <select id="itemUnit">
+                                <option value="Pcs">Pcs</option>
+                                <option value="Hrs">Hrs</option>
+                                <option value="Service">Service</option>
+                                <option value="Kg">Kg</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="addBtn">
+                            <i class="fas fa-plus"></i> Add
+                        </button>
+                        <button class="btn btn-secondary" id="clearBtn">
+                            <i class="fas fa-redo"></i> Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tax & Payment -->
+                <div class="panel-title">
+                    <span><i class="fas fa-calculator"></i> 3. Tax & Payment</span>
+                </div>
+                <div class="section-box">
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Discount</label>
+                            <input type="number" id="discountValue" value="50">
+                        </div>
+                        <div class="form-group">
+                            <label>Type</label>
+                            <select id="discountType">
+                                <option value="flat">Flat (₹)</option>
+                                <option value="percent">%</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>GST Rate</label>
+                            <select id="gstRateSelect">
+                                <option value="18" selected>18%</option>
+                                <option value="12">12%</option>
+                                <option value="5">5%</option>
+                                <option value="0">0%</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tax Type</label>
+                            <select id="taxTypeSelect">
+                                <option value="intra">CGST+SGST</option>
+                                <option value="inter">IGST</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Payment</label>
+                            <select id="paymentModeSelect">
+                                <option value="UPI">UPI</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Card">Card</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="paymentStatusSelect">
+                                <option value="Paid">PAID</option>
+                                <option value="Pending">PENDING</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>UPI ID (QR)</label>
+                        <input type="text" id="upiId" value="billenterprise@upi">
+                    </div>
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <input type="text" id="invoiceNotes" value="Thank you for your business!">
+                    </div>
+                </div>
+
+                <button class="btn btn-success" id="generateBtn">
+                    <i class="fas fa-bolt"></i> Generate Bill
+                </button>
+            </div>
+
+            <!-- RIGHT PANEL -->
+            <div class="right-panel">
+                <div class="bill-header">
+                    <div class="bill-title-section">
+                        <h2>TAX INVOICE</h2>
+                        <div class="sub" id="previewBusinessName">BILL Enterprise</div>
+                        <div class="business-details-meta" id="previewBusinessDetails">
+                            GSTIN: 27ABCDE1234F1Z5
+                        </div>
+                        <div class="customer-meta" id="liveCustMeta">
+                            Customer: <strong>Rahul Sharma</strong>
+                        </div>
+                    </div>
+                    <div class="bill-meta">
+                        <div><strong>Invoice</strong> <span id="invoiceNumber">INV-PREVIEW</span></div>
+                        <div><strong>Date</strong> <span id="billDate">--</span></div>
+                        <div style="margin-top:4px;">
+                            <span class="payment-tag paid" id="previewPaymentTag">PAID</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bill-items-container">
+                    <table class="bill-table">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th style="text-align:center;">Qty</th>
+                                <th style="text-align:right;">Price</th>
+                                <th style="text-align:right;">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="billTableBody">
+                            <tr>
+                                <td colspan="4">
+                                    <div class="empty-state">
+                                        <i class="fas fa-receipt"></i>
+                                        No items added
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="bill-footer">
+                    <div class="bill-summary">
+                        <div class="bill-notes-preview">
+                            <strong>Notes:</strong>
+                            <div id="previewNotesText">Thank you for your business!</div>
+                        </div>
+                        <table class="summary-table">
+                            <tbody>
+                                <tr>
+                                    <td class="label">Subtotal</td>
+                                    <td id="subtotalDisplay">₹0.00</td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Discount</td>
+                                    <td id="discountDisplay">-₹0.00</td>
+                                </tr>
+                                <tr id="cgstRow">
+                                    <td class="label" id="cgstLabel">CGST (9%)</td>
+                                    <td id="cgstDisplay">₹0.00</td>
+                                </tr>
+                                <tr id="sgstRow">
+                                    <td class="label" id="sgstLabel">SGST (9%)</td>
+                                    <td id="sgstDisplay">₹0.00</td>
+                                </tr>
+                                <tr id="igstRow" style="display:none;">
+                                    <td class="label" id="igstLabel">IGST (18%)</td>
+                                    <td id="igstDisplay">₹0.00</td>
+                                </tr>
+                                <tr class="grand-total">
+                                    <td>Grand Total</td>
+                                    <td id="grandTotalDisplay">₹0.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORY DRAWER -->
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+    <div class="history-drawer" id="historyDrawer">
+        <div class="history-header">
+            <h3><i class="fas fa-history"></i> Bill History</h3>
+            <button class="close-btn" id="closeHistoryBtn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="history-toolbar">
+            <input type="text" id="historySearchInput" placeholder="🔍 Search...">
+        </div>
+        <div class="history-list" id="historyList">
+            <div style="text-align:center;color:#94a3b8;padding:30px 0;">No bills yet</div>
+        </div>
+    </div>
+
+    <!-- 3D BILL POPUP -->
+    <div class="bill-overlay" id="billOverlay"></div>
+    <div class="bill-3d-container" id="bill3dContainer">
+        <div class="bill-3d-card">
+            <button class="bill-close-btn" id="billCloseBtn"><i class="fas fa-times"></i></button>
+            <div id="bill3dContent">
+                <div class="bill-header">
+                    <div>
+                        <h2 style="font-size:18px;" id="popupBusName">BILL ENTERPRISE</h2>
+                        <div style="font-size:10px;color:#64748b;" id="popupBusDetails">GSTIN: 27ABCDE1234F1Z5</div>
+                        <div style="font-size:12px;color:#334155;margin-top:4px;" id="popupCust">Customer: Rahul Sharma</div>
+                    </div>
+                    <div style="text-align:right;font-size:11px;">
+                        <div><strong>Invoice:</strong> <span id="popupInvoice">INV-XXXX</span></div>
+                        <div><strong>Date:</strong> <span id="popupDate">--</span></div>
+                        <div style="margin-top:4px;"><span class="payment-tag paid" id="popupPaymentTag">PAID</span></div>
+                    </div>
+                </div>
+                <div id="popupItems" style="margin:12px 0;"></div>
+                <div style="border-top:2px solid #0f172a;padding-top:10px;text-align:right;">
+                    <div style="font-size:11px;color:#64748b;" id="popupSubtotal">Subtotal: ₹0.00</div>
+                    <div style="font-size:11px;color:#64748b;" id="popupDiscount">Discount: -₹0.00</div>
+                    <div style="font-size:11px;color:#64748b;" id="popupGst">GST: ₹0.00</div>
+                    <div style="font-size:18px;font-weight:900;margin-top:4px;color:#0f172a;" id="popupGrandTotal">₹0.00</div>
+                </div>
+                <div class="qr-section">
+                    <div id="qrcodeCanvas"></div>
+                    <div style="font-size:10px;color:#475569;line-height:1.4;">
+                        <strong>Scan to Pay</strong><br>
+                        <span id="popupUpi" style="font-weight:700;">billenterprise@upi</span>
+                    </div>
+                    <div class="action-bar" style="margin-left:auto;">
+                        <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUSINESS PROFILE MODAL -->
+    <div class="modal-overlay" id="businessModalOverlay"></div>
+    <div class="modal" id="businessModal">
+        <div class="modal-header">
+            <h3><i class="fas fa-building"></i> Business Profile</h3>
+            <button class="close-btn" id="closeBusinessBtn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="form-group">
+            <label>Business Name</label>
+            <input type="text" id="bizNameInput" value="BILL Enterprise">
+        </div>
+        <div class="row">
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="text" id="bizPhoneInput" value="+91 98765 00000">
+            </div>
+            <div class="form-group">
+                <label>GSTIN</label>
+                <input type="text" id="bizGstinInput" value="27ABCDE1234F1Z5">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Address</label>
+            <input type="text" id="bizAddressInput" value="123 Enterprise Way, MH">
+        </div>
+        <div class="form-group">
+            <label>UPI ID</label>
+            <input type="text" id="bizUpiInput" value="billenterprise@upi">
+        </div>
+        <button class="btn btn-primary" id="saveBusinessProfileBtn" style="width:100%;margin-top:10px;">
+            Save Profile
+        </button>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ============================================================
+        // STATE
+        // ============================================================
+        let items = [];
+        let billsHistory = [];
+        let currentGeneratedBill = null;
+
+        let businessProfile = {
+            name: 'BILL Enterprise',
+            phone: '+91 98765 00000',
+            gstin: '27ABCDE1234F1Z5',
+            address: '123 Enterprise Way, MH',
+            upi_id: 'billenterprise@upi'
+        };
+
+        // ============================================================
+        // DOM REFS
+        // ============================================================
+        const itemName = document.getElementById('itemName');
+        const itemPrice = document.getElementById('itemPrice');
+        const itemQty = document.getElementById('itemQty');
+        const itemUnit = document.getElementById('itemUnit');
+        const productCatalogSelect = document.getElementById('productCatalogSelect');
+
+        const custName = document.getElementById('custName');
+        const custPhone = document.getElementById('custPhone');
+        const custGstin = document.getElementById('custGstin');
+        const custEmail = document.getElementById('custEmail');
+
+        const discountValue = document.getElementById('discountValue');
+        const discountType = document.getElementById('discountType');
+        const gstRateSelect = document.getElementById('gstRateSelect');
+        const taxTypeSelect = document.getElementById('taxTypeSelect');
+        const paymentModeSelect = document.getElementById('paymentModeSelect');
+        const paymentStatusSelect = document.getElementById('paymentStatusSelect');
+        const upiId = document.getElementById('upiId');
+        const invoiceNotes = document.getElementById('invoiceNotes');
+
+        const addBtn = document.getElementById('addBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const generateBtn = document.getElementById('generateBtn');
+
+        const billTableBody = document.getElementById('billTableBody');
+        const subtotalDisplay = document.getElementById('subtotalDisplay');
+        const discountDisplay = document.getElementById('discountDisplay');
+        const cgstDisplay = document.getElementById('cgstDisplay');
+        const sgstDisplay = document.getElementById('sgstDisplay');
+        const igstDisplay = document.getElementById('igstDisplay');
+        const cgstRow = document.getElementById('cgstRow');
+        const sgstRow = document.getElementById('sgstRow');
+        const igstRow = document.getElementById('igstRow');
+        const cgstLabel = document.getElementById('cgstLabel');
+        const sgstLabel = document.getElementById('sgstLabel');
+        const igstLabel = document.getElementById('igstLabel');
+        const grandTotalDisplay = document.getElementById('grandTotalDisplay');
+        const liveCustMeta = document.getElementById('liveCustMeta');
+        const invoiceNumber = document.getElementById('invoiceNumber');
+        const billDate = document.getElementById('billDate');
+        const previewPaymentTag = document.getElementById('previewPaymentTag');
+        const previewNotesText = document.getElementById('previewNotesText');
+        const previewBusinessName = document.getElementById('previewBusinessName');
+        const previewBusinessDetails = document.getElementById('previewBusinessDetails');
+
+        const historyDrawer = document.getElementById('historyDrawer');
+        const drawerOverlay = document.getElementById('drawerOverlay');
+        const openHistoryBtn = document.getElementById('openHistoryBtn');
+        const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+        const historyList = document.getElementById('historyList');
+        const historySearchInput = document.getElementById('historySearchInput');
+
+        const businessModal = document.getElementById('businessModal');
+        const businessModalOverlay = document.getElementById('businessModalOverlay');
+        const openBusinessBtn = document.getElementById('openBusinessBtn');
+        const closeBusinessBtn = document.getElementById('closeBusinessBtn');
+        const saveBusinessProfileBtn = document.getElementById('saveBusinessProfileBtn');
+
+        const billOverlay = document.getElementById('billOverlay');
+        const bill3dContainer = document.getElementById('bill3dContainer');
+        const billCloseBtn = document.getElementById('billCloseBtn');
+
+        const toastContainer = document.getElementById('toastContainer');
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(msg, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle');
+            toast.innerHTML = `<i class="fas ${icon}"></i> <span>${msg}</span>`;
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ============================================================
+        // RENDER BILL
+        // ============================================================
+        function renderBill() {
+            liveCustMeta.innerHTML = `Customer: <strong>${custName.value || 'Walk-in'}</strong> (${custPhone.value || 'N/A'})`;
+            previewNotesText.textContent = invoiceNotes.value || 'Thank you!';
+
+            const isPaid = paymentStatusSelect.value === 'Paid';
+            previewPaymentTag.className = `payment-tag ${isPaid ? 'paid' : 'pending'}`;
+            previewPaymentTag.textContent = isPaid ? 'PAID' : 'PENDING';
+
+            if (items.length === 0) {
+                billTableBody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><i class="fas fa-receipt"></i>No items added</div></td></tr>`;
+                subtotalDisplay.textContent = '₹0.00';
+                discountDisplay.textContent = '-₹0.00';
+                cgstDisplay.textContent = '₹0.00';
+                sgstDisplay.textContent = '₹0.00';
+                igstDisplay.textContent = '₹0.00';
+                grandTotalDisplay.textContent = '₹0.00';
+                return;
+            }
+
+            let html = '';
+            let subtotal = 0;
+
+            items.forEach((item, index) => {
+                const total = item.price * item.qty;
+                subtotal += total;
+                html += `
+                    <tr>
+                        <td><strong>${item.name}</strong></td>
+                        <td style="text-align:center;">
+                            <div class="qty-controls">
+                                <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
+                                <span>${item.qty}</span>
+                                <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
+                            </div>
+                        </td>
+                        <td style="text-align:right;">₹${item.price.toFixed(2)}</td>
+                        <td style="text-align:right;">
+                            ₹${total.toFixed(2)}
+                            <button class="delete-item-btn" onclick="removeItem(${index})"><i class="fas fa-trash-alt"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            billTableBody.innerHTML = html;
+
+            const discVal = parseFloat(discountValue.value) || 0;
+            const discType = discountType.value;
+            let discAmt = discType === 'percent' ? (subtotal * (discVal / 100)) : discVal;
+            discAmt = Math.min(discAmt, subtotal);
+
+            const taxable = subtotal - discAmt;
+            const rate = parseFloat(gstRateSelect.value) || 18;
+            const taxType = taxTypeSelect.value;
+
+            let cgst = 0, sgst = 0, igst = 0, grandTotal = 0;
+
+            if (taxType === 'inter') {
+                cgstRow.style.display = 'none';
+                sgstRow.style.display = 'none';
+                igstRow.style.display = 'table-row';
+                igst = taxable * (rate / 100);
+                igstLabel.textContent = `IGST (${rate}%)`;
+                igstDisplay.textContent = `₹${igst.toFixed(2)}`;
+                grandTotal = taxable + igst;
+            } else {
+                cgstRow.style.display = 'table-row';
+                sgstRow.style.display = 'table-row';
+                igstRow.style.display = 'none';
+                const halfRate = rate / 2;
+                cgst = taxable * (halfRate / 100);
+                sgst = taxable * (halfRate / 100);
+                cgstLabel.textContent = `CGST (${halfRate}%)`;
+                sgstLabel.textContent = `SGST (${halfRate}%)`;
+                cgstDisplay.textContent = `₹${cgst.toFixed(2)}`;
+                sgstDisplay.textContent = `₹${sgst.toFixed(2)}`;
+                grandTotal = taxable + cgst + sgst;
+            }
+
+            subtotalDisplay.textContent = `₹${subtotal.toFixed(2)}`;
+            discountDisplay.textContent = `-₹${discAmt.toFixed(2)}`;
+            grandTotalDisplay.textContent = `₹${grandTotal.toFixed(2)}`;
+
+            const now = new Date();
+            billDate.textContent = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        // ============================================================
+        // UPDATE QTY
+        // ============================================================
+        window.updateQty = function(index, delta) {
+            if (items[index]) {
+                items[index].qty += delta;
+                if (items[index].qty <= 0) items.splice(index, 1);
+                renderBill();
+            }
+        };
+
+        window.removeItem = function(index) {
+            if (items[index]) {
+                const removed = items[index].name;
+                items.splice(index, 1);
+                renderBill();
+                showToast(`Removed ${removed}`, 'info');
+            }
+        };
+
+        // ============================================================
+        // ADD ITEM
+        // ============================================================
+        addBtn.addEventListener('click', function() {
+            const name = itemName.value.trim();
+            const price = parseFloat(itemPrice.value);
+            const qty = parseInt(itemQty.value) || 1;
+            const unit = itemUnit.value || 'Pcs';
+
+            if (!name || isNaN(price) || price <= 0 || qty < 1) {
+                showToast('Please fill all fields correctly', 'error');
+                return;
+            }
+
+            items.push({ name, price, qty, unit });
+            renderBill();
+            showToast(`Added "${name}"`, 'success');
+
+            itemName.value = '';
+            itemPrice.value = '';
+            itemQty.value = '1';
+            productCatalogSelect.value = '';
+            itemName.focus();
+        });
+
+        // ============================================================
+        // CLEAR
+        // ============================================================
+        clearBtn.addEventListener('click', function() {
+            if (items.length === 0) {
+                showToast('No items to clear', 'info');
+                return;
+            }
+            items = [];
+            renderBill();
+            showToast('Cleared all items', 'info');
+        });
+
+        // ============================================================
+        // GENERATE BILL
+        // ============================================================
+        generateBtn.addEventListener('click', async function() {
+            if (items.length === 0) {
+                showToast('Add at least 1 item', 'error');
+                return;
+            }
+
+            const payload = {
+                items: items,
+                customer: {
+                    name: custName.value.trim() || 'Walk-in',
+                    phone: custPhone.value.trim() || 'N/A',
+                    email: custEmail.value.trim() || 'N/A',
+                    gstin: custGstin.value.trim() || 'N/A'
+                },
+                business: businessProfile,
+                discount: parseFloat(discountValue.value) || 0,
+                discount_type: discountType.value,
+                gst_rate: parseFloat(gstRateSelect.value) || 18,
+                tax_type: taxTypeSelect.value,
+                payment_mode: paymentModeSelect.value,
+                payment_status: paymentStatusSelect.value,
+                upi_id: upiId.value.trim() || 'billenterprise@upi',
+                notes: invoiceNotes.value.trim() || 'Thank you!'
+            };
+
+            try {
+                const response = await fetch('/generate_bill', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showToast(data.error, 'error');
+                    return;
+                }
+
+                currentGeneratedBill = data;
+
+                billsHistory.unshift(data);
+                localStorage.setItem('bills_history', JSON.stringify(billsHistory));
+
+                showToast('✅ Bill generated!', 'success');
+                openBillPopup(data);
+
+            } catch (err) {
+                showToast('❌ Server error. Is Flask running?', 'error');
+            }
+        });
+
+        // ============================================================
+        // 3D POPUP
+        // ============================================================
+        function openBillPopup(bill) {
+            document.getElementById('popupBusName').textContent = bill.business?.name || businessProfile.name;
+            document.getElementById('popupBusDetails').textContent = `GSTIN: ${bill.business?.gstin || 'N/A'}`;
+            document.getElementById('popupCust').textContent = `Customer: ${bill.customer.name}`;
+            document.getElementById('popupInvoice').textContent = bill.invoice_no;
+            document.getElementById('popupDate').textContent = bill.date;
+
+            const isPaid = bill.payment_status === 'Paid';
+            const popupTag = document.getElementById('popupPaymentTag');
+            popupTag.className = `payment-tag ${isPaid ? 'paid' : 'pending'}`;
+            popupTag.textContent = isPaid ? 'PAID' : 'PENDING';
+
+            let itemsHtml = '';
+            bill.items.forEach(i => {
+                itemsHtml += `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:12px;border-bottom:1px solid #f1f5f9;">
+                    <span><strong>${i.name}</strong> (${i.qty})</span>
+                    <strong>₹${i.total.toFixed(2)}</strong>
+                </div>`;
+            });
+            document.getElementById('popupItems').innerHTML = itemsHtml;
+
+            document.getElementById('popupSubtotal').textContent = `Subtotal: ₹${bill.subtotal.toFixed(2)}`;
+            document.getElementById('popupDiscount').textContent = `Discount: -₹${bill.discount.toFixed(2)}`;
+
+            const taxLabel = bill.tax_type === 'inter' ? `IGST (${bill.gst_rate}%)` : `GST (${bill.gst_rate}%)`;
+            document.getElementById('popupGst').textContent = `${taxLabel}: ₹${bill.total_gst.toFixed(2)}`;
+            document.getElementById('popupGrandTotal').textContent = `₹${bill.grand_total.toFixed(2)}`;
+
+            document.getElementById('popupUpi').textContent = bill.upi_id || 'billenterprise@upi';
+
+            const qrDiv = document.getElementById('qrcodeCanvas');
+            qrDiv.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(qrDiv, {
+                    text: bill.upi_string || `upi://pay?pa=${bill.upi_id}`,
+                    width: 70,
+                    height: 70
+                });
+            }
+
+            billOverlay.classList.add('active');
+            bill3dContainer.classList.add('active');
+        }
+
+        billCloseBtn.addEventListener('click', () => {
+            billOverlay.classList.remove('active');
+            bill3dContainer.classList.remove('active');
+        });
+        billOverlay.addEventListener('click', () => {
+            billOverlay.classList.remove('active');
+            bill3dContainer.classList.remove('active');
+        });
+
+        // ============================================================
+        // HISTORY
+        // ============================================================
+        openHistoryBtn.addEventListener('click', () => {
+            historyDrawer.classList.add('active');
+            drawerOverlay.classList.add('active');
+            renderHistoryList();
+        });
+
+        closeHistoryBtn.addEventListener('click', () => {
+            historyDrawer.classList.remove('active');
+            drawerOverlay.classList.remove('active');
+        });
+
+        drawerOverlay.addEventListener('click', () => {
+            historyDrawer.classList.remove('active');
+            drawerOverlay.classList.remove('active');
+        });
+
+        function renderHistoryList(filter = '') {
+            const query = filter.toLowerCase().trim();
+            const filtered = billsHistory.filter(b =>
+                (b.invoice_no && b.invoice_no.toLowerCase().includes(query)) ||
+                (b.customer && b.customer.name.toLowerCase().includes(query))
+            );
+
+            if (filtered.length === 0) {
+                historyList.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:30px 0;"><i class="fas fa-inbox" style="font-size:28px;margin-bottom:8px;"></i><br>No bills found</div>`;
+                return;
+            }
+
+            let html = '';
+            filtered.forEach((b) => {
+                const isPaid = b.payment_status === 'Paid';
+                html += `
+                    <div class="history-card" onclick="openBillFromHistory('${b.invoice_no}')">
+                        <div class="history-card-top">
+                            <span>${b.invoice_no}</span>
+                            <span>₹${b.grand_total.toFixed(2)}</span>
+                        </div>
+                        <div class="history-card-mid">👤 ${b.customer.name} • ${b.items.length} Items</div>
+                        <div class="history-card-bot">
+                            <span>${b.date}</span>
+                            <span class="payment-tag ${isPaid ? 'paid' : 'pending'}">${b.payment_status}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            historyList.innerHTML = html;
+        }
+
+        window.openBillFromHistory = function(invoiceNo) {
+            const bill = billsHistory.find(b => b.invoice_no === invoiceNo);
+            if (bill) {
+                currentGeneratedBill = bill;
+                openBillPopup(bill);
+            }
+        };
+
+        historySearchInput.addEventListener('input', function(e) {
+            renderHistoryList(e.target.value);
+        });
+
+        // ============================================================
+        // BUSINESS PROFILE
+        // ============================================================
+        function loadBusinessProfile() {
+            const saved = localStorage.getItem('biz_profile');
+            if (saved) {
+                try { businessProfile = JSON.parse(saved); } catch (e) {}
+            }
+            document.getElementById('bizNameInput').value = businessProfile.name;
+            document.getElementById('bizPhoneInput').value = businessProfile.phone;
+            document.getElementById('bizGstinInput').value = businessProfile.gstin;
+            document.getElementById('bizAddressInput').value = businessProfile.address;
+            document.getElementById('bizUpiInput').value = businessProfile.upi_id;
+            if (businessProfile.upi_id) upiId.value = businessProfile.upi_id;
+            updateBusinessDisplay();
+        }
+
+        function updateBusinessDisplay() {
+            document.getElementById('headerLogo').textContent = (businessProfile.name || 'B')[0];
+            previewBusinessName.textContent = `${businessProfile.name} • GST Registered`;
+            previewBusinessDetails.textContent = `GSTIN: ${businessProfile.gstin} • Phone: ${businessProfile.phone}`;
+        }
+
+        saveBusinessProfileBtn.addEventListener('click', function() {
+            businessProfile = {
+                name: document.getElementById('bizNameInput').value.trim() || 'BILL Enterprise',
+                phone: document.getElementById('bizPhoneInput').value.trim() || '+91 98765 00000',
+                gstin: document.getElementById('bizGstinInput').value.trim() || 'N/A',
+                address: document.getElementById('bizAddressInput').value.trim() || 'N/A',
+                upi_id: document.getElementById('bizUpiInput').value.trim() || 'billenterprise@upi'
+            };
+            upiId.value = businessProfile.upi_id;
+            localStorage.setItem('biz_profile', JSON.stringify(businessProfile));
+            updateBusinessDisplay();
+            businessModal.classList.remove('active');
+            businessModalOverlay.classList.remove('active');
+            renderBill();
+            showToast('Profile updated!', 'success');
+        });
+
+        openBusinessBtn.addEventListener('click', () => {
+            businessModal.classList.add('active');
+            businessModalOverlay.classList.add('active');
+        });
+        closeBusinessBtn.addEventListener('click', () => {
+            businessModal.classList.remove('active');
+            businessModalOverlay.classList.remove('active');
+        });
+        businessModalOverlay.addEventListener('click', () => {
+            businessModal.classList.remove('active');
+            businessModalOverlay.classList.remove('active');
+        });
+
+        // ============================================================
+        // PRODUCT CATALOG
+        // ============================================================
+        productCatalogSelect.addEventListener('change', function(e) {
+            if (!e.target.value) return;
+            try {
+                const data = JSON.parse(e.target.value);
+                itemName.value = data.name;
+                itemPrice.value = data.price;
+                itemUnit.value = data.unit || 'Pcs';
+                itemQty.value = 1;
+            } catch (err) {}
+        });
+
+        // ============================================================
+        // INPUT LISTENERS
+        // ============================================================
+        custName.addEventListener('input', renderBill);
+        custPhone.addEventListener('input', renderBill);
+        discountValue.addEventListener('input', renderBill);
+        discountType.addEventListener('change', renderBill);
+        gstRateSelect.addEventListener('change', renderBill);
+        taxTypeSelect.addEventListener('change', renderBill);
+        paymentStatusSelect.addEventListener('change', renderBill);
+        invoiceNotes.addEventListener('input', renderBill);
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        // Load saved history
+        const savedHistory = localStorage.getItem('bills_history');
+        if (savedHistory) {
+            try { billsHistory = JSON.parse(savedHistory); } catch (e) {}
+        }
+
+        // Load demo items
+        items = [
+            { name: 'Business Coffee', price: 250, qty: 2, unit: 'Pcs' },
+            { name: 'Artisan Croissant', price: 180, qty: 1, unit: 'Pcs' }
+        ];
+
+        loadBusinessProfile();
+        renderBill();
+        renderHistoryList();
+
+        console.log('✅ Bill Generator Ready!');
+        console.log('📦 Items:', items.length);
+        console.log('📋 History:', billsHistory.length);
+    </script>
+</body>
+</html>
